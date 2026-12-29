@@ -15,6 +15,8 @@
     .btn-primary { background: var(--primary); color: #fff; }
     .btn-wa { background: #16a34a; color: #fff; width: 100%; padding: 11px; font-size: 1rem; }
     .btn-light { background: #f1f5f9; color: #111; }
+    .cart-btn { position: relative; }
+    .cart-badge { position: absolute; top: -6px; right: -6px; background: #16a34a; color: #fff; font-size: 0.7rem; font-weight: 800; min-width: 18px; height: 18px; border-radius: 999px; display: inline-flex; align-items: center; justify-content: center; padding: 0 4px; }
     .search { width: 100%; margin-top: 8px; padding: 10px 12px; border: 1px solid #d1d5db; border-radius: 8px; font-size: 0.95rem; }
     .cats { display: flex; gap: 6px; overflow-x: auto; padding: 10px 12px; background: #fff; border-bottom: 1px solid #eee; }
     .chip { white-space: nowrap; padding: 6px 12px; border-radius: 999px; border: 1px solid #ddd; background: #fff; font-size: 0.85rem; cursor: pointer; }
@@ -31,13 +33,25 @@
     .out { background: #fee2e2; color: var(--out); }
     .modal { position: fixed; inset: 0; background: rgba(0,0,0,0.55); display: none; align-items: center; justify-content: center; padding: 14px; z-index: 50; }
     .modal.open { display: flex; }
-    .sheet { background: #fff; border-radius: 14px; width: 100%; max-width: 520px; max-height: 90vh; overflow-y: auto; padding: 16px; }
+    .sheet { background: #fff; border-radius: 14px; width: 100%; max-width: 540px; max-height: 90vh; overflow-y: auto; padding: 16px; }
     .main-img-wrap { position: relative; cursor: zoom-in; }
     .main-img-wrap img { width: 100%; height: 240px; object-fit: cover; border-radius: 10px; background: #eee; display: block; }
     .zoom-hint { position: absolute; bottom: 8px; right: 8px; background: rgba(0,0,0,0.6); color: #fff; font-size: 0.72rem; padding: 3px 8px; border-radius: 6px; pointer-events: none; }
     .thumbs { display: flex; gap: 8px; margin-top: 8px; overflow-x: auto; }
     .thumbs img { width: 64px; height: 64px; object-fit: cover; border-radius: 8px; border: 2px solid transparent; cursor: pointer; background: #eee; flex-shrink: 0; }
     .thumbs img.active { border-color: var(--primary); }
+    .detail-actions { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 10px; }
+    .related-box { margin-top: 18px; padding-top: 14px; border-top: 1px solid #e5e7eb; }
+    .related-title { font-size: 0.98rem; font-weight: 800; margin: 0 0 10px; }
+    .related-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; }
+    .rel-card { border: 1px solid #e5e7eb; border-radius: 10px; overflow: hidden; background: #fafafa; cursor: pointer; }
+    .rel-card img { width: 100%; height: 96px; object-fit: cover; display: block; background: #eee; }
+    .rel-body { padding: 7px; }
+    .rel-name { font-size: 0.82rem; font-weight: 700; line-height: 1.25; }
+    .rel-price { font-size: 0.86rem; font-weight: 800; margin-top: 3px; color: var(--primary); }
+    .cart-row { display: flex; justify-content: space-between; align-items: center; gap: 8px; padding: 10px; border: 1px solid #e5e7eb; border-radius: 10px; margin-bottom: 8px; }
+    .qty-box { display: flex; align-items: center; gap: 6px; }
+    .qty-btn { width: 28px; height: 28px; border-radius: 6px; border: 1px solid #cbd5e1; background: #fff; font-weight: 700; cursor: pointer; }
     .preview-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; margin-bottom: 10px; }
     .preview-box { position: relative; }
     .preview-box img { width: 100%; height: 64px; object-fit: cover; border-radius: 6px; border: 1px solid #ddd; display: block; }
@@ -45,7 +59,6 @@
     input, select, textarea { width: 100%; padding: 9px; border: 1px solid #cbd5e1; border-radius: 8px; margin-bottom: 8px; font-size: 0.92rem; }
     .admin-item { display: flex; justify-content: space-between; align-items: center; gap: 8px; padding: 8px; border: 1px solid #e5e7eb; border-radius: 8px; margin-bottom: 8px; }
     .qr-box { text-align: center; padding: 12px; }
-    /* Fullscreen Lightbox */
     #lightboxModal { background: rgba(0,0,0,0.92); z-index: 100; }
     #lightboxModal img { max-width: 96vw; max-height: 85vh; object-fit: contain; border-radius: 8px; }
     .lb-close { position: fixed; top: 14px; right: 14px; background: #fff; color: #111; border: 0; border-radius: 50%; width: 36px; height: 36px; font-size: 18px; font-weight: 700; cursor: pointer; }
@@ -56,6 +69,9 @@
     <div class="top-row">
       <div class="brand">Babu's Restaurant</div>
       <div style="display:flex;gap:6px;">
+        <button class="btn btn-light cart-btn" onclick="openCart()">
+          Cart <span id="cartCount" class="cart-badge">0</span>
+        </button>
         <button class="btn btn-light" onclick="openQR()">QR</button>
         <button class="btn btn-primary" onclick="openAdminGate()">Admin</button>
       </div>
@@ -69,6 +85,18 @@
   <!-- Product Detail Modal -->
   <div class="modal" id="detailModal" onclick="if(event.target===this)closeModal('detailModal')">
     <div class="sheet" id="detailBody"></div>
+  </div>
+
+  <!-- Cart Modal -->
+  <div class="modal" id="cartModal" onclick="if(event.target===this)closeModal('cartModal')">
+    <div class="sheet">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;">
+        <h3 style="margin:0;">Your Cart</h3>
+        <button class="btn btn-light" onclick="closeModal('cartModal')">Close</button>
+      </div>
+      <div id="cartItems"></div>
+      <div id="cartFooter"></div>
+    </div>
   </div>
 
   <!-- Fullscreen Image Lightbox -->
@@ -129,8 +157,9 @@
   </div>
 
   <script>
-    const WHATSAPP_NUMBER = "917889526711"; // Babu's Restaurant WhatsApp number
+    const WHATSAPP_NUMBER = "917889526711";
     const STORAGE_KEY = "babus_products_v1";
+    const CART_KEY = "babus_cart_v1";
     const PASS_KEY = "babus_admin_pass_v1";
     const MAX_IMAGES = 4;
 
@@ -167,6 +196,82 @@
     }
     function setProducts(list) { localStorage.setItem(STORAGE_KEY, JSON.stringify(list)); }
 
+    function getCart() {
+      try { return JSON.parse(localStorage.getItem(CART_KEY) || "[]"); }
+      catch { return []; }
+    }
+    function setCart(cart) {
+      localStorage.setItem(CART_KEY, JSON.stringify(cart));
+      updateCartBadge();
+    }
+    function updateCartBadge() {
+      const totalQty = getCart().reduce((sum, item) => sum + item.qty, 0);
+      document.getElementById("cartCount").textContent = totalQty;
+    }
+
+    function addToCart(id) {
+      const p = getProducts().find(x => x.id === id);
+      if (!p || !p.available) return;
+      const cart = getCart();
+      const existing = cart.find(x => x.id === id);
+      if (existing) existing.qty += 1;
+      else cart.push({ id: p.id, name: p.name, price: p.price, qty: 1 });
+      setCart(cart);
+      alert(`${p.name} cart mein add ho gaya.`);
+    }
+
+    function changeQty(id, delta) {
+      const cart = getCart().map(item => item.id === id ? { ...item, qty: item.qty + delta } : item).filter(item => item.qty > 0);
+      setCart(cart);
+      renderCart();
+    }
+
+    function openCart() {
+      renderCart();
+      document.getElementById("cartModal").classList.add("open");
+    }
+
+    function renderCart() {
+      const cart = getCart();
+      const itemsEl = document.getElementById("cartItems");
+      const footerEl = document.getElementById("cartFooter");
+
+      if (!cart.length) {
+        itemsEl.innerHTML = `<p style="color:var(--muted);text-align:center;padding:18px 0;">Cart abhi khaali hai.</p>`;
+        footerEl.innerHTML = "";
+        return;
+      }
+
+      itemsEl.innerHTML = cart.map(item => `
+        <div class="cart-row">
+          <div>
+            <div style="font-weight:700;">${item.name}</div>
+            <div style="font-size:0.85rem;color:var(--muted);">₹${item.price} × ${item.qty} = <b>₹${item.price * item.qty}</b></div>
+          </div>
+          <div class="qty-box">
+            <button class="qty-btn" onclick="changeQty(${item.id}, -1)">-</button>
+            <span>${item.qty}</span>
+            <button class="qty-btn" onclick="changeQty(${item.id}, 1)">+</button>
+          </div>
+        </div>
+      `).join("");
+
+      const total = cart.reduce((sum, item) => sum + item.price * item.qty, 0);
+      const lines = cart.map((item, idx) => `${idx + 1}. ${item.name} x${item.qty} = ₹${item.price * item.qty}`);
+      const msg = encodeURIComponent(`Hello Babu's Restaurant, I want to order:\n${lines.join("\n")}\nTotal: ₹${total}`);
+
+      footerEl.innerHTML = `
+        <div style="display:flex;justify-content:space-between;font-size:1.05rem;font-weight:800;margin:12px 0;">
+          <span>Total</span>
+          <span>₹${total}</span>
+        </div>
+        <a href="https://wa.me/${WHATSAPP_NUMBER}?text=${msg}" target="_blank" style="text-decoration:none;">
+          <button class="btn btn-wa">Order Cart on WhatsApp</button>
+        </a>
+        <button class="btn btn-light" style="width:100%;margin-top:8px;" onclick="setCart([]);renderCart();">Clear Cart</button>
+      `;
+    }
+
     let selectedCat = "All";
     let adminAuthed = false;
     let formImages = [];
@@ -190,20 +295,27 @@
       document.getElementById("grid").innerHTML = list.map(p => {
         const imgs = getProductImages(p);
         return `
-        <div class="card" onclick="openDetail(${p.id})">
-          <img src="${imgs[0]}" alt="${p.name}" loading="lazy" />
-          <div class="card-body">
-            <span class="badge ${p.available ? "in" : "out"}">${p.available ? "Available" : "Out of Stock"}</span>
-            <div class="title">${p.name}</div>
-            <div class="price">₹${p.price}</div>
+          <div class="card" onclick="openDetail(${p.id})">
+            <img src="${imgs[0]}" alt="${p.name}" loading="lazy" />
+            <div class="card-body">
+              <span class="badge ${p.available ? "in" : "out"}">${p.available ? "Available" : "Out of Stock"}</span>
+              <div class="title">${p.name}</div>
+              <div class="price">₹${p.price}</div>
+            </div>
           </div>
-        </div>
-      `;
+        `;
       }).join("");
     }
 
+    function getRelatedProducts(product, allProducts) {
+      const sameCat = allProducts.filter(x => x.id !== product.id && x.category === product.category);
+      const others = allProducts.filter(x => x.id !== product.id && x.category !== product.category);
+      return [...sameCat, ...others].slice(0, 4);
+    }
+
     function openDetail(id) {
-      const p = getProducts().find(x => x.id === id);
+      const allProducts = getProducts();
+      const p = allProducts.find(x => x.id === id);
       if (!p) return;
       const imgs = getProductImages(p);
       const msg = encodeURIComponent(`Hello Babu's Restaurant, I want to order: ${p.name} (₹${p.price})`);
@@ -213,7 +325,29 @@
           ).join("")}</div>`
         : "";
 
-      document.getElementById("detailBody").innerHTML = `
+      const related = getRelatedProducts(p, allProducts);
+      const relatedHtml = related.length ? `
+        <div class="related-box">
+          <div class="related-title">Related Products</div>
+          <div class="related-grid">
+            ${related.map(r => {
+              const rImg = getProductImages(r)[0];
+              return `
+                <div class="rel-card" onclick="openDetail(${r.id})">
+                  <img src="${rImg}" alt="${r.name}" loading="lazy" />
+                  <div class="rel-body">
+                    <div class="rel-name">${r.name}</div>
+                    <div class="rel-price">₹${r.price}</div>
+                  </div>
+                </div>
+              `;
+            }).join("")}
+          </div>
+        </div>
+      ` : "";
+
+      const sheet = document.getElementById("detailBody");
+      sheet.innerHTML = `
         <div class="main-img-wrap" onclick="openLightbox(document.getElementById('detailMainImg').src)">
           <img id="detailMainImg" src="${imgs[0]}" alt="${p.name}" />
           <span class="zoom-hint">Tap to zoom</span>
@@ -222,11 +356,16 @@
         <h2 style="margin:12px 0 4px;">${p.name}</h2>
         <div style="color:var(--muted);font-size:0.9rem;">${p.category} • <b style="color:#111;">₹${p.price}</b></div>
         <p style="line-height:1.5;">${p.description}</p>
-        <a href="https://wa.me/${WHATSAPP_NUMBER}?text=${msg}" target="_blank" style="text-decoration:none;">
-          <button class="btn btn-wa" ${p.available ? "" : "disabled"}>${p.available ? "Order on WhatsApp" : "Currently Out of Stock"}</button>
-        </a>
-        <button class="btn btn-light" style="width:100%;margin-top:8px;" onclick="closeModal('detailModal')">Close</button>
+        <div class="detail-actions">
+          <button class="btn btn-primary" onclick="addToCart(${p.id})" ${p.available ? "" : "disabled"}>Add to Cart</button>
+          <a href="https://wa.me/${WHATSAPP_NUMBER}?text=${msg}" target="_blank" style="text-decoration:none;">
+            <button class="btn btn-wa" ${p.available ? "" : "disabled"}>${p.available ? "WhatsApp Order" : "Out of Stock"}</button>
+          </a>
+        </div>
+        ${relatedHtml}
+        <button class="btn btn-light" style="width:100%;margin-top:12px;" onclick="closeModal('detailModal')">Close</button>
       `;
+      sheet.scrollTop = 0;
       document.getElementById("detailModal").classList.add("open");
     }
 
@@ -321,8 +460,78 @@
     function saveProduct() {
       const list = getProducts();
       const editId = document.getElementById("editId").value;
-      const imagesToSave = formImages.length > 0 ? [...
+      const imagesToSave = formImages.length > 0 ? [...formImages] : ["https://picsum.photos/seed/newdish/400/300"];
+      const item = {
+        id: editId ? Number(editId) : Date.now(),
+        name: document.getElementById("pName").value.trim() || "New Dish",
+        price: Number(document.getElementById("pPrice").value) || 0,
+        category: document.getElementById("pCat").value.trim() || "General",
+        images: imagesToSave,
+        image: imagesToSave[0],
+        description: document.getElementById("pDesc").value.trim(),
+        available: document.getElementById("pStock").value === "true"
+      };
+      if (editId) {
+        const idx = list.findIndex(x => x.id === Number(editId));
+        if (idx > -1) list[idx] = item;
+      } else {
+        list.unshift(item);
+      }
+      setProducts(list);
+      resetForm();
+      renderCats();
+      render();
+      renderAdminList();
+    }
 
+    function editProduct(id) {
+      const p = getProducts().find(x => x.id === id);
+      if (!p) return;
+      document.getElementById("editId").value = p.id;
+      document.getElementById("pName").value = p.name;
+      document.getElementById("pPrice").value = p.price;
+      document.getElementById("pCat").value = p.category;
+      document.getElementById("pDesc").value = p.description;
+      document.getElementById("pStock").value = String(p.available);
+      formImages = [...getProductImages(p)];
+      renderFormPreviews();
+    }
 
+    function deleteProduct(id) {
+      setProducts(getProducts().filter(x => x.id !== id));
+      renderCats();
+      render();
+      renderAdminList();
+    }
 
+    function resetForm() {
+      ["editId", "pName", "pPrice", "pCat", "pImgUrl", "pDesc"].forEach(id => document.getElementById(id).value = "");
+      document.getElementById("pStock").value = "true";
+      formImages = [];
+      renderFormPreviews();
+    }
 
+    function renderAdminList() {
+      const list = getProducts();
+      document.getElementById("adminList").innerHTML = list.map(p => {
+        const count = getProductImages(p).length;
+        return `
+          <div class="admin-item">
+            <div><b>${p.name}</b> — ₹${p.price} (${p.available ? "In" : "Out"}) • ${count} img</div>
+            <div style="display:flex;gap:4px;">
+              <button class="btn btn-light" onclick="editProduct(${p.id})">Edit</button>
+              <button class="btn btn-light" onclick="deleteProduct(${p.id})">Del</button>
+            </div>
+          </div>
+        `;
+      }).join("");
+    }
+
+    function closeModal(id) { document.getElementById(id).classList.remove("open"); }
+
+    updateCartBadge();
+    renderCats();
+    render();
+  </script>
+</body>
+</html>
