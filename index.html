@@ -175,6 +175,16 @@
     input, select, textarea { width: 100%; padding: 9px; border: 1px solid #cbd5e1; border-radius: 8px; margin-bottom: 8px; font-size: 0.92rem; }
     .admin-item { display: flex; justify-content: space-between; align-items: center; gap: 8px; padding: 8px; border: 1px solid #e5e7eb; border-radius: 8px; margin-bottom: 8px; }
     .qr-box { text-align: center; padding: 12px; }
+    .qr-open-link {
+      display: inline-block;
+      margin: 8px 0 10px;
+      padding: 10px 16px;
+      background: var(--primary);
+      color: #fff;
+      text-decoration: none;
+      border-radius: 8px;
+      font-weight: 700;
+    }
     #lightboxModal { background: rgba(0,0,0,0.92); z-index: 100; }
     #lightboxModal img { max-width: 96vw; max-height: 85vh; object-fit: contain; border-radius: 8px; }
     .lb-close { position: fixed; top: 14px; right: 14px; background: #fff; color: #111; border: 0; border-radius: 50%; width: 36px; height: 36px; font-size: 18px; font-weight: 700; cursor: pointer; z-index: 102; }
@@ -238,7 +248,8 @@
       <h3>Scan Catalogue QR</h3>
       <img id="qrImg" alt="QR Code" style="width:220px;height:220px;margin:auto;" />
       <p id="qrLink" style="word-break:break-all;font-size:0.82rem;color:var(--muted);"></p>
-      <button class="btn btn-light" onclick="closeModal('qrModal')">Close</button>
+      <a id="qrOpenBtn" class="qr-open-link" href="#" target="_blank" rel="noopener noreferrer">Open Website</a>
+      <div><button class="btn btn-light" onclick="closeModal('qrModal')">Close</button></div>
     </div>
   </div>
 
@@ -285,6 +296,7 @@
 
   <script>
     const WHATSAPP_NUMBER = "917889526711";
+    const PUBLIC_MENU_URL = "https://babusrestaurant.ufumer100.workers.dev/";
     const STORAGE_KEY = "babus_products_v1";
     const CART_KEY = "babus_cart_v1";
     const PASS_KEY = "babus_admin_pass_v1";
@@ -306,6 +318,14 @@
         available: i % 7 !== 0
       };
     });
+
+    function getBaseMenuUrl() {
+      const loc = window.location.href;
+      if (loc.startsWith("http://") || loc.startsWith("https://")) {
+        return loc.split("#")[0].split("?")[0];
+      }
+      return PUBLIC_MENU_URL;
+    }
 
     function getProductImages(p) {
       if (Array.isArray(p.images) && p.images.length > 0) return p.images;
@@ -337,8 +357,7 @@
     }
 
     function getProductShareUrl(id) {
-      const base = window.location.href.split("#")[0].split("?")[0];
-      return `${base}?dish=${encodeURIComponent(id)}`;
+      return `${getBaseMenuUrl()}?dish=${encodeURIComponent(id)}`;
     }
 
     function shareProductWhatsApp(id, event) {
@@ -355,7 +374,8 @@
         `Catalogue: ${shareUrl}`,
         imgs[0] && imgs[0].startsWith("http") ? `Photo: ${imgs[0]}` : ""
       ].filter(Boolean);
-      const msg = encodeURIComponent(lines.join("\n"));
+      const msg = encodeURIComponent(lines.join("
+"));
       window.open(`https://wa.me/?text=${msg}`, "_blank", "noopener,noreferrer");
     }
 
@@ -408,7 +428,10 @@
 
       const total = cart.reduce((sum, item) => sum + item.price * item.qty, 0);
       const lines = cart.map((item, idx) => `${idx + 1}. ${item.name} x${item.qty} = ₹${item.price * item.qty}`);
-      const msg = encodeURIComponent(`Hello Babu's Restaurant, I want to order:\n${lines.join("\n")}\nTotal: ₹${total}`);
+      const msg = encodeURIComponent(`Hello Babu's Restaurant, I want to order:
+${lines.join("
+")}
+Total: ₹${total}`);
 
       footerEl.innerHTML = `
         <div style="display:flex;justify-content:space-between;font-size:1.05rem;font-weight:800;margin:12px 0;">
@@ -574,8 +597,9 @@
     }
 
     function openQR() {
-      const url = window.location.href;
+      const url = getBaseMenuUrl();
       document.getElementById("qrLink").textContent = url;
+      document.getElementById("qrOpenBtn").href = url;
       document.getElementById("qrImg").src = `https://api.qrserver.com/v1/create-qr-code/?size=240x240&data=${encodeURIComponent(url)}`;
       document.getElementById("qrModal").classList.add("open");
     }
