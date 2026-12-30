@@ -31,6 +31,23 @@
     .badge { font-size: 0.72rem; font-weight: 700; display: inline-block; padding: 2px 7px; border-radius: 6px; width: fit-content; }
     .in { background: #dcfce7; color: var(--ok); }
     .out { background: #fee2e2; color: var(--out); }
+    .card-footer { margin-top: auto; padding-top: 6px; display: flex; gap: 6px; align-items: center; justify-content: space-between; }
+    .share-wa-btn {
+      width: 100%;
+      border: 1px solid #bbf7d0;
+      background: #f0fdf4;
+      color: #15803d;
+      border-radius: 8px;
+      padding: 6px 8px;
+      font-size: 0.78rem;
+      font-weight: 700;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 4px;
+    }
+    .share-wa-btn:hover { background: #dcfce7; }
 
     .modal { position: fixed; inset: 0; background: rgba(0,0,0,0.55); display: none; align-items: center; justify-content: center; padding: 14px; z-index: 50; }
     .modal.open { display: flex; }
@@ -107,12 +124,23 @@
       bottom: 0;
       z-index: 10;
       display: grid;
-      grid-template-columns: 1fr 1fr;
-      gap: 10px;
+      grid-template-columns: auto 1fr 1fr;
+      gap: 8px;
       padding: 10px 14px;
       background: #fff;
       border-top: 1px solid #e5e7eb;
       box-shadow: 0 -4px 14px rgba(0,0,0,0.06);
+    }
+    .mp-btn-share {
+      border: 1.5px solid #16a34a;
+      background: #f0fdf4;
+      color: #15803d;
+      border-radius: 10px;
+      padding: 11px 12px;
+      font-weight: 700;
+      font-size: 0.9rem;
+      cursor: pointer;
+      white-space: nowrap;
     }
     .mp-btn-cart {
       border: 1.5px solid var(--primary);
@@ -308,6 +336,29 @@
       document.getElementById("cartCount").textContent = totalQty;
     }
 
+    function getProductShareUrl(id) {
+      const base = window.location.href.split("#")[0].split("?")[0];
+      return `${base}?dish=${encodeURIComponent(id)}`;
+    }
+
+    function shareProductWhatsApp(id, event) {
+      if (event) event.stopPropagation();
+      const p = getProducts().find(x => x.id === id);
+      if (!p) return;
+      const imgs = getProductImages(p);
+      const shareUrl = getProductShareUrl(p.id);
+      const stockText = p.available ? "Available" : "Out of Stock";
+      const lines = [
+        `*${p.name}* — ₹${p.price} (${stockText})`,
+        p.category ? `Category: ${p.category}` : "",
+        p.description ? p.description : "",
+        `Catalogue: ${shareUrl}`,
+        imgs[0] && imgs[0].startsWith("http") ? `Photo: ${imgs[0]}` : ""
+      ].filter(Boolean);
+      const msg = encodeURIComponent(lines.join("\n"));
+      window.open(`https://wa.me/?text=${msg}`, "_blank", "noopener,noreferrer");
+    }
+
     function addToCart(id) {
       const p = getProducts().find(x => x.id === id);
       if (!p || !p.available) return;
@@ -401,6 +452,9 @@
               <span class="badge ${p.available ? "in" : "out"}">${p.available ? "Available" : "Out of Stock"}</span>
               <div class="title">${p.name}</div>
               <div class="price">₹${p.price}</div>
+              <div class="card-footer">
+                <button type="button" class="share-wa-btn" onclick="shareProductWhatsApp(${p.id}, event)">Share WA</button>
+              </div>
             </div>
           </div>
         `;
@@ -498,6 +552,7 @@
         </div>
 
         <div class="mp-bottom-bar">
+          <button type="button" class="mp-btn-share" onclick="shareProductWhatsApp(${p.id}, event)">Share WA</button>
           <button class="mp-btn-cart" onclick="addToCart(${p.id})" ${p.available ? "" : "disabled"}>Add to Cart</button>
           <a href="https://wa.me/${WHATSAPP_NUMBER}?text=${msg}" target="_blank" style="text-decoration:none;">
             <button type="button" class="mp-btn-wa" ${p.available ? "" : "disabled"}>${p.available ? "WhatsApp Order" : "Out of Stock"}</button>
@@ -699,9 +754,19 @@
       if (Math.abs(dx) > 40) stepLightbox(dx < 0 ? 1 : -1);
     }, { passive: true });
 
+    function openDishFromUrl() {
+      const dishParam = new URLSearchParams(window.location.search).get("dish");
+      if (!dishParam) return;
+      const idNum = Number(dishParam);
+      if (Number.isFinite(idNum) && getProducts().some(x => x.id === idNum)) {
+        openDetail(idNum);
+      }
+    }
+
     updateCartBadge();
     renderCats();
     render();
+    openDishFromUrl();
   </script>
 </body>
 </html>
