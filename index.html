@@ -55,8 +55,8 @@
     .mp-price-left{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
     .mp-price{font-size:1.35rem;font-weight:800;color:#111827}
     .mp-cat{font-size:.78rem;font-weight:600;color:var(--primary);background:#fdf2f8;padding:3px 9px;border-radius:999px}
-    .mp-inline-wa{border:0;background:#16a34a;color:#fff;border-radius:8px;padding:7px 12px;font-size:.82rem;font-weight:700;cursor:pointer;white-space:nowrap}
-    .mp-inline-wa:disabled{opacity:.5;cursor:not-allowed}
+    .mp-inline-share{border:1.5px solid #16a34a;background:#f0fdf4;color:#15803d;border-radius:8px;padding:6px 11px;font-size:.82rem;font-weight:700;cursor:pointer;white-space:nowrap}
+    .mp-inline-share:hover{background:#dcfce7}
     .mp-desc{margin:10px 0 0;font-size:.9rem;line-height:1.5;color:#4b5563}
     .mp-sec-head{display:flex;justify-content:space-between;align-items:center;margin-bottom:10px}
     .mp-sec-title{font-size:.98rem;font-weight:800;color:#111827}
@@ -66,10 +66,10 @@
     .rel-card img{width:100%;height:128px;object-fit:cover;display:block;background:#eee}
     .rel-body{padding:8px}.rel-name{font-size:.84rem;font-weight:600;color:#111827;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.rel-price{font-size:.92rem;font-weight:800;margin-top:3px;color:#111827}
 
-    .mp-bottom-bar{position:sticky;bottom:0;z-index:10;display:flex;align-items:center;justify-content:space-between;gap:12px;padding:10px 14px;background:#fff;border-top:1px solid #e5e7eb;box-shadow:0 -4px 14px rgba(0,0,0,.06)}
-    .mp-btn-cart{flex:1;min-width:0;border:1.5px solid var(--primary);background:#fff;color:var(--primary);border-radius:10px;padding:12px 14px;font-weight:700;font-size:.94rem;cursor:pointer}
-    .mp-btn-wa-icon{width:46px;height:46px;flex:0 0 46px;border-radius:10px;border:1.5px solid #16a34a;background:#f0fdf4;color:#15803d;display:inline-flex;align-items:center;justify-content:center;cursor:pointer}
-    .mp-btn-cart:disabled,.mp-btn-wa-icon:disabled{opacity:.5;cursor:not-allowed}
+    .mp-bottom-bar{position:sticky;bottom:0;z-index:10;display:grid;grid-template-columns:1fr 1fr;gap:12px;padding:10px 14px;background:#fff;border-top:1px solid #e5e7eb;box-shadow:0 -4px 14px rgba(0,0,0,.06)}
+    .mp-btn-cart{width:100%;height:46px;border:1.5px solid var(--primary);background:#fff;color:var(--primary);border-radius:10px;padding:0 12px;font-weight:700;font-size:.94rem;cursor:pointer;white-space:nowrap}
+    .mp-btn-wa-order{width:100%;height:46px;border:0;background:#16a34a;color:#fff;border-radius:10px;padding:0 12px;font-weight:700;font-size:.94rem;cursor:pointer;white-space:nowrap}
+    .mp-btn-cart:disabled,.mp-btn-wa-order:disabled{opacity:.5;cursor:not-allowed}
 
     /* Amazon-style Cart */
     .cart-summary-box{position:sticky;top:0;z-index:2;background:#fff;padding:10px 0;border-bottom:1px solid #e5e7eb;margin-bottom:10px}
@@ -233,6 +233,24 @@
 
     function closeModal(id) { document.getElementById(id).classList.remove("open"); }
 
+    async function shareWithImage(text, imgUrl, title, waNumber = "") {
+      if (navigator.share && imgUrl) {
+        try {
+          const resp = await fetch(imgUrl, { mode: "cors" });
+          const blob = await resp.blob();
+          const ext = (blob.type.split("/")[1] || "jpg").split(";")[0];
+          const file = new File([blob], `dish.${ext}`, { type: blob.type || "image/jpeg" });
+          if (!navigator.canShare || navigator.canShare({ files: [file] })) {
+            await navigator.share({ title, text, files: [file] });
+            return;
+          }
+        } catch (_) {}
+      }
+      const fallback = [text, imgUrl && imgUrl.startsWith("http") ? `Photo: ${imgUrl}` : ""].filter(Boolean).join("\n");
+      const base = waNumber ? `https://wa.me/${waNumber}?text=` : "https://wa.me/?text=";
+      window.open(`${base}${encodeURIComponent(fallback)}`, "_blank", "noopener,noreferrer");
+    }
+
     async function shareProductWhatsApp(id, event) {
       if (event) event.stopPropagation();
       const p = getProducts().find(x => x.id === id);
@@ -246,22 +264,23 @@
         p.description || "",
         `Catalogue: ${shareUrl}`
       ].filter(Boolean).join("\n");
+      await shareWithImage(text, imgs[0], p.name, "");
+    }
 
-      const imgUrl = imgs[0];
-      if (navigator.share && imgUrl) {
-        try {
-          const resp = await fetch(imgUrl, { mode: "cors" });
-          const blob = await resp.blob();
-          const ext = (blob.type.split("/")[1] || "jpg").split(";")[0];
-          const file = new File([blob], `dish-${p.id}.${ext}`, { type: blob.type || "image/jpeg" });
-          if (!navigator.canShare || navigator.canShare({ files: [file] })) {
-            await navigator.share({ title: p.name, text, files: [file] });
-            return;
-          }
-        } catch (_) {}
-      }
-      const fallback = [text, imgUrl && imgUrl.startsWith("http") ? `Photo: ${imgUrl}` : ""].filter(Boolean).join("\n");
-      window.open(`https://wa.me/?text=${encodeURIComponent(fallback)}`, "_blank", "noopener,noreferrer");
+    async function orderProductWhatsApp(id) {
+      const p = getProducts().find(x => x.id === id);
+      if (!p || !p.available) return;
+      const imgs = getProductImages(p);
+      const shareUrl = getProductShareUrl(p.id);
+      const text = [
+        `Order for Babu's Restaurant (WhatsApp: ${WHATSAPP_NUMBER})`,
+        `1. *${p.name}* × 1 = ₹${p.price}`,
+        p.category ? `Category: ${p.category}` : "",
+        p.description || "",
+        `Total: ₹${p.price}`,
+        `Catalogue: ${shareUrl}`
+      ].filter(Boolean).join("\n");
+      await shareWithImage(text, imgs[0], `Order: ${p.name}`, WHATSAPP_NUMBER);
     }
 
     let selectedCartIds = null;
@@ -363,7 +382,7 @@
       footerEl.innerHTML = `<button class="btn btn-light" style="width:100%;margin-top:8px" onclick="selectedCartIds=[];setCart([]);renderCart()">Clear Cart</button>`;
     }
 
-    function orderSelectedCartWhatsApp() {
+    async function orderSelectedCartWhatsApp() {
       const cart = getCart();
       syncSelectedCart(cart);
       const products = getProducts();
@@ -372,14 +391,21 @@
       const lines = selected.map((item, idx) => {
         const prod = products.find(p => p.id === item.id) || item;
         const price = Number(prod.price ?? item.price ?? 0);
-        return `${idx + 1}. ${prod.name || item.name} x${item.qty} = ₹${price * item.qty}`;
+        return `${idx + 1}. *${prod.name || item.name}* × ${item.qty} = ₹${price * item.qty}`;
       });
       const total = selected.reduce((s, item) => {
         const prod = products.find(p => p.id === item.id) || item;
         return s + Number(prod.price ?? item.price ?? 0) * item.qty;
       }, 0);
-      const msg = encodeURIComponent(`Hello Babu's Restaurant, I want to order:\n${lines.join("\n")}\nTotal: ₹${total}`);
-      window.open(`https://wa.me/${WHATSAPP_NUMBER}?text=${msg}`, "_blank", "noopener,noreferrer");
+      const firstProd = products.find(p => p.id === selected[0].id) || selected[0];
+      const firstImg = getProductImages(firstProd)[0] || selected[0].image || "";
+      const text = [
+        `Order for Babu's Restaurant (WhatsApp: ${WHATSAPP_NUMBER})`,
+        ...lines,
+        `Total: ₹${total}`,
+        `Catalogue: ${getBaseMenuUrl()}`
+      ].join("\n");
+      await shareWithImage(text, firstImg, "Babu's Restaurant Order", WHATSAPP_NUMBER);
     }
 
     let selectedCat = "All", adminAuthed = false, formImages = [], currentDetailImgs = [], lbIndex = 0, lbTouchStartX = 0;
@@ -432,7 +458,6 @@
       if (!p) return;
       const imgs = getProductImages(p);
       currentDetailImgs = imgs;
-      const msg = encodeURIComponent(`Hello Babu's Restaurant, I want to order: ${p.name} (₹${p.price})`);
       const sameCat = all.filter(x => x.id !== p.id && x.category === p.category);
       const otherItems = all.filter(x => x.id !== p.id && x.category !== p.category);
       const galleryExtras = imgs.length > 1
@@ -461,9 +486,7 @@
                 <span class="mp-price">₹${p.price}</span>
                 <span class="mp-cat">${p.category}</span>
               </div>
-              <a href="https://wa.me/${WHATSAPP_NUMBER}?text=${msg}" target="_blank" rel="noopener noreferrer" style="text-decoration:none">
-                <button type="button" class="mp-inline-wa" ${p.available ? "" : "disabled"}>${p.available ? "WhatsApp Order" : "Out of Stock"}</button>
-              </a>
+              <button type="button" class="mp-inline-share" onclick="shareProductWhatsApp(${p.id},event)">Share on WhatsApp</button>
             </div>
             <p class="mp-desc">${p.description || ""}</p>
           </div>
@@ -472,9 +495,7 @@
         </div>
         <div class="mp-bottom-bar">
           <button type="button" class="mp-btn-cart" onclick="addToCart(${p.id})" ${p.available ? "" : "disabled"}>Add to Cart</button>
-          <button type="button" class="mp-btn-wa-icon" title="Share on WhatsApp" aria-label="Share on WhatsApp" onclick="shareProductWhatsApp(${p.id},event)">
-            <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M20.5 3.5A11.8 11.8 0 0 0 12 0C5.4 0 0 5.4 0 12c0 2.1.5 4.2 1.6 6L0 24l6.2-1.6A11.9 11.9 0 0 0 12 24c6.6 0 12-5.4 12-12 0-3.2-1.2-6.2-3.5-8.5zM12 21.9c-1.8 0-3.6-.5-5.2-1.4l-.4-.2-3.7 1 1-3.6-.3-.4A9.8 9.8 0 0 1 2.1 12C2.1 6.5 6.5 2.1 12 2.1c2.6 0 5.1 1 7 2.9 1.9 1.9 2.9 4.4 2.9 7 0 5.5-4.4 9.9-9.9 9.9zm5.4-7.4c-.3-.1-1.8-.9-2-.9-.3-.1-.5-.1-.7.1-.2.3-.8.9-1 1.1-.2.2-.3.2-.6.1-.3-.1-1.2-.5-2.4-1.5-.9-.8-1.5-1.8-1.7-2.1-.2-.3 0-.5.1-.6l.5-.5c.1-.2.2-.3.3-.5.1-.2 0-.4 0-.5-.1-.1-.7-1.7-1-2.3-.2-.6-.5-.5-.7-.5h-.6c-.2 0-.5.1-.8.4-.3.3-1 1-1 2.5s1.1 2.9 1.2 3.1c.1.2 2.1 3.2 5.1 4.5.7.3 1.3.5 1.7.6.7.2 1.4.2 1.9.1.6-.1 1.8-.7 2-1.4.2-.7.2-1.3.2-1.4-.1-.2-.3-.3-.6-.4z"/></svg>
-          </button>
+          <button type="button" class="mp-btn-wa-order" onclick="orderProductWhatsApp(${p.id})" ${p.available ? "" : "disabled"}>${p.available ? "WhatsApp Order" : "Out of Stock"}</button>
         </div>`;
 
       const scroller = document.getElementById("mpScrollArea");
