@@ -5,7 +5,13 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Babu's Restaurant — Catalogue</title>
   <style>
-    :root{--primary:#9f2089;--bg:#f8f8f8;--card:#fff;--text:#222;--muted:#666;--ok:#15803d;--out:#b91c1c}
+    :root{--primary:#9f2089;--bg:#f8f8f8;--card:#fff;--text:#222;--muted:#666;--ok:#15803d;--out:#b91c1c}.mp-price-row{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}
+.mp-price-left{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.mp-inline-wa{border:0;background:#16a34a;color:#fff;border-radius:8px;padding:7px 12px;font-size:.82rem;font-weight:700;cursor:pointer;white-space:nowrap}
+.mp-inline-wa:disabled{opacity:.5;cursor:not-allowed}
+.mp-bottom-bar{grid-template-columns:1fr 1fr}
+.mp-btn-share{width:100%}
+
     *{box-sizing:border-box;font-family:system-ui,-apple-system,sans-serif}
     body{margin:0;background:var(--bg);color:var(--text)}
     header{position:sticky;top:0;z-index:20;background:#fff;border-bottom:1px solid #e5e7eb;padding:10px 12px}
@@ -406,7 +412,92 @@
       if (Number.isFinite(idNum) && getProducts().some(x => x.id === idNum)) openDetail(idNum);
     }
 
-    updateCartBadge(); renderCats(); render(); openDishFromUrl();
+    updateCartBadge(); renderCats(); render(); openDishFromUrl();async function shareProductWhatsApp(id, event) {
+  if (event) event.stopPropagation();
+  const p = getProducts().find(x => x.id === id);
+  if (!p) return;
+  const imgs = getProductImages(p);
+  const shareUrl = getProductShareUrl(p.id);
+  const stockText = p.available ? "Available" : "Out of Stock";
+  const text = [
+    `*${p.name}* — ₹${p.price} (${stockText})`,
+    p.category ? `Category: ${p.category}` : "",
+    p.description || "",
+    `Catalogue: ${shareUrl}`
+  ].filter(Boolean).join("\n");
+
+  const imgUrl = imgs[0];
+  if (navigator.share && imgUrl) {
+    try {
+      const resp = await fetch(imgUrl, { mode: "cors" });
+      const blob = await resp.blob();
+      const ext = (blob.type.split("/")[1] || "jpg").split(";")[0];
+      const file = new File([blob], `dish-${p.id}.${ext}`, { type: blob.type || "image/jpeg" });
+      if (!navigator.canShare || navigator.canShare({ files: [file] })) {
+        await navigator.share({ title: p.name, text, files: [file] });
+        return;
+      }
+    } catch (_) {}
+  }
+
+  const fallback = [text, imgUrl && imgUrl.startsWith("http") ? `Photo: ${imgUrl}` : ""].filter(Boolean).join("\n");
+  window.open(`https://wa.me/?text=${encodeURIComponent(fallback)}`, "_blank", "noopener,noreferrer");
+}
+
+function openDetail(id) {
+  const all = getProducts();
+  const p = all.find(x => x.id === id);
+  if (!p) return;
+  const imgs = getProductImages(p);
+  currentDetailImgs = imgs;
+  const msg = encodeURIComponent(`Hello Babu's Restaurant, I want to order: ${p.name} (₹${p.price})`);
+  const sameCat = all.filter(x => x.id !== p.id && x.category === p.category);
+  const otherItems = all.filter(x => x.id !== p.id && x.category !== p.category);
+  const galleryExtras = imgs.length > 1
+    ? `<div class="mp-dots">${imgs.map((_, i) => `<button type="button" class="mp-dot ${i === 0 ? "active" : ""}" onclick="switchDetailImgByIndex(${i})"></button>`).join("")}</div><div class="thumbs">${imgs.map((src, i) => `<img src="${src}" class="${i === 0 ? "active" : ""}" onclick="switchDetailImgByIndex(${i})" alt="Thumb ${i + 1}" />`).join("")}</div>`
+    : "";
+  const safeName = String(p.name || "").replace(/"/g, "&quot;");
+
+  document.getElementById("detailBody").innerHTML = `
+    <div class="mp-top">
+      <button class="mp-icon-btn" onclick="closeModal('detailModal')">← Back</button>
+      <strong style="font-size:.94rem;color:#111827">Product Details</strong>
+      <button class="mp-icon-btn" onclick="closeModal('detailModal');openCart()">Cart (${getCart().reduce((s, x) => s + x.qty, 0)})</button>
+    </div>
+    <div class="mp-scroll" id="mpScrollArea">
+      <div class="mp-gallery">
+        <div class="main-img-wrap" onclick="openLightbox(document.getElementById('detailMainImg').src)">
+          <img id="detailMainImg" src="${imgs[0]}" alt="${safeName}" />
+          <span class="zoom-hint">Tap to zoom</span>
+        </div>
+        ${galleryExtras}
+      </div>
+      <div class="mp-card">
+        <h2 class="mp-title">${p.name}</h2>
+        <div class="mp-price-row">
+          <div class="mp-price-left">
+            <span class="mp-price">₹${p.price}</span>
+            <span class="mp-cat">${p.category}</span>
+          </div>
+          <a href="https://wa.me/${WHATSAPP_NUMBER}?text=${msg}" target="_blank" rel="noopener noreferrer" style="text-decoration:none">
+            <button type="button" class="mp-inline-wa" ${p.available ? "" : "disabled"}>${p.available ? "WhatsApp Order" : "Out of Stock"}</button>
+          </a>
+        </div>
+        <p class="mp-desc">${p.description || ""}</p>
+      </div>
+      ${sameCat.length ? `<div class="mp-card"><div class="mp-sec-head"><span class="mp-sec-title">Related Products</span><span class="mp-sec-count">${sameCat.length} items</span></div><div class="related-grid">${sameCat.map(renderRelCard).join("")}</div></div>` : ""}
+      ${otherItems.length ? `<div class="mp-card"><div class="mp-sec-head"><span class="mp-sec-title">More Products to Explore</span><span class="mp-sec-count">${otherItems.length} items</span></div><div class="related-grid">${otherItems.map(renderRelCard).join("")}</div></div>` : ""}
+    </div>
+    <div class="mp-bottom-bar">
+      <button class="mp-btn-cart" onclick="addToCart(${p.id})" ${p.available ? "" : "disabled"}>Add to Cart</button>
+      <button type="button" class="mp-btn-share" onclick="shareProductWhatsApp(${p.id},event)">Share WhatsApp</button>
+    </div>`;
+
+  const scroller = document.getElementById("mpScrollArea");
+  if (scroller) scroller.scrollTop = 0;
+  document.getElementById("detailModal").classList.add("open");
+}
+
   </script>
 </body>
 </html>
