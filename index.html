@@ -634,70 +634,68 @@
     const isAdminLink = new URLSearchParams(window.location.search).get("admin") === "1";
     if (isAdminLink) {
       document.getElementById("adminBtn").style.display = "inline-block";
-    }const urlParams = new URLSearchParams(window.location.search);
-const isCustomerView = urlParams.get("view") === "customer";
+    
+(() => {
+  const params = new URLSearchParams(location.search);
+  const isCust = params.get("view") === "customer";
 
-function getCustomerShareUrl() {
-  return `${getBaseMenuUrl()}?view=customer`;
-}
+  const custUrl = () => {
+    const base = typeof getBaseMenuUrl === "function"
+      ? getBaseMenuUrl()
+      : `${location.origin}${location.pathname}`;
+    return `${base}?view=customer`;
+  };
 
-async function shareWithFriends() {
-  const shareUrl = getCustomerShareUrl();
-  const qrUrl = `https://api.qrserver.com/v1/create-qr-code/?size=400x400&data=${encodeURIComponent(shareUrl)}`;
-  const text = `Babu's Restaurant ka menu yahan dekho: ${shareUrl}\nQR Code: ${qrUrl}`;
-
-  if (navigator.share) {
-    try {
-      await navigator.share({
-        title: "Babu's Restaurant — Menu",
-        text,
-        url: shareUrl
-      });
-      return;
-    } catch (_) {}
-  }
-
-  window.open(`https://wa.me/?text=${encodeURIComponent(text)}`, "_blank", "noopener,noreferrer");
-}
-
-function applyViewMode() {
-  const adminBtn = document.getElementById("adminBtn");
-  const headerActions = adminBtn ? adminBtn.parentElement : null;
-
-  if (isCustomerView) {
-    if (adminBtn) adminBtn.remove();
-
-    if (headerActions && !document.getElementById("shareFriendBtn")) {
-      const shareBtn = document.createElement("button");
-      shareBtn.id = "shareFriendBtn";
-      shareBtn.type = "button";
-      shareBtn.className = "btn btn-share-friend";
-      shareBtn.textContent = "Share with Friends";
-      shareBtn.onclick = shareWithFriends;
-      headerActions.appendChild(shareBtn);
+  const shareFriends = async () => {
+    const u = custUrl();
+    const qr = `https://api.qrserver.com/v1/create-qr-code/?size=400x400&data=${encodeURIComponent(u)}`;
+    const text = `Babu's Restaurant menu: ${u}\nQR: ${qr}`;
+    if (navigator.share) {
+      try { await navigator.share({ title: "Babu's Restaurant", text, url: u }); return; } catch (_) {}
     }
-  } else if (adminBtn && isAdminLink) {
-    adminBtn.style.display = "inline-block";
-  }
-}
+    window.open(`https://wa.me/?text=${encodeURIComponent(text)}`, "_blank", "noopener,noreferrer");
+  };
 
-function openQR() {
-  const customerUrl = getCustomerShareUrl();
-  const qrApi = `https://api.qrserver.com/v1/create-qr-code/?size=400x400&data=${encodeURIComponent(customerUrl)}`;
+  const syncUI = () => {
+    const adminBtn = document.getElementById("adminBtn");
+    if (!adminBtn) return;
 
-  document.getElementById("qrImg").src = qrApi;
-  document.getElementById("qrLink").textContent = customerUrl;
-  document.getElementById("qrOpenBtn").href = customerUrl;
-  document.getElementById("qrModal").classList.add("open");
-}
+    if (isCust) {
+      if (!document.getElementById("shareFriendBtn")) {
+        const btn = document.createElement("button");
+        btn.id = "shareFriendBtn";
+        btn.type = "button";
+        btn.className = "btn btn-share-friend";
+        btn.textContent = "Share with Friends";
+        btn.onclick = shareFriends;
+        adminBtn.replaceWith(btn);
+      } else {
+        adminBtn.remove();
+      }
+      window.openAdminGate = () => {};
+    } else if (params.get("admin") === "1") {
+      adminBtn.style.display = "inline-block";
+    }
+  };
 
-const _origOpenAdminGate = typeof openAdminGate === "function" ? openAdminGate : null;
-window.openAdminGate = function () {
-  if (isCustomerView) return;
-  if (_origOpenAdminGate) _origOpenAdminGate();
-};
+  const origQR = window.openQR;
+  window.openQR = () => {
+    const u = custUrl();
+    if (typeof origQR === "function") origQR();
+    const img = document.getElementById("qrImg");
+    const link = document.getElementById("qrLink");
+    const openBtn = document.getElementById("qrOpenBtn");
+    const modal = document.getElementById("qrModal");
+    if (img) img.src = `https://api.qrserver.com/v1/create-qr-code/?size=400x400&data=${encodeURIComponent(u)}`;
+    if (link) link.textContent = u;
+    if (openBtn) openBtn.href = u;
+    if (modal) modal.classList.add("open");
+  };
 
-applyViewMode();
+  syncUI();
+  addEventListener("DOMContentLoaded", syncUI);
+  addEventListener("load", syncUI);
+})();
 
   </script>
 </body>
