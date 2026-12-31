@@ -14,8 +14,7 @@
     .btn{border:0;border-radius:8px;padding:8px 12px;font-weight:600;cursor:pointer}
     .btn-primary{background:var(--primary);color:#fff}
     .btn-wa{background:#16a34a;color:#fff;width:100%;padding:11px;font-size:1rem}
-.btn-share-friend{background:#16a34a;color:#fff}
-
+    .btn-share-friend{background:#16a34a;color:#fff}
     .btn-light{background:#f1f5f9;color:#111}
     .cart-btn{position:relative}
     .cart-badge{position:absolute;top:-6px;right:-6px;background:#16a34a;color:#fff;font-size:.7rem;font-weight:800;min-width:18px;height:18px;border-radius:999px;display:inline-flex;align-items:center;justify-content:center;padding:0 4px}
@@ -634,69 +633,69 @@
     const isAdminLink = new URLSearchParams(window.location.search).get("admin") === "1";
     if (isAdminLink) {
       document.getElementById("adminBtn").style.display = "inline-block";
-    
-(() => {
-  const params = new URLSearchParams(location.search);
-  const isCust = params.get("view") === "customer";
-
-  const custUrl = () => {
-    const base = typeof getBaseMenuUrl === "function"
-      ? getBaseMenuUrl()
-      : `${location.origin}${location.pathname}`;
-    return `${base}?view=customer`;
-  };
-
-  const shareFriends = async () => {
-    const u = custUrl();
-    const qr = `https://api.qrserver.com/v1/create-qr-code/?size=400x400&data=${encodeURIComponent(u)}`;
-    const text = `Babu's Restaurant menu: ${u}\nQR: ${qr}`;
-    if (navigator.share) {
-      try { await navigator.share({ title: "Babu's Restaurant", text, url: u }); return; } catch (_) {}
     }
-    window.open(`https://wa.me/?text=${encodeURIComponent(text)}`, "_blank", "noopener,noreferrer");
-  };
 
-  const syncUI = () => {
-    const adminBtn = document.getElementById("adminBtn");
-    if (!adminBtn) return;
+    (() => {
+      const params = new URLSearchParams(location.search);
+      const isCust = params.get("view") === "customer";
 
-    if (isCust) {
-      if (!document.getElementById("shareFriendBtn")) {
-        const btn = document.createElement("button");
-        btn.id = "shareFriendBtn";
-        btn.type = "button";
-        btn.className = "btn btn-share-friend";
-        btn.textContent = "Share with Friends";
-        btn.onclick = shareFriends;
-        adminBtn.replaceWith(btn);
-      } else {
-        adminBtn.remove();
-      }
-      window.openAdminGate = () => {};
-    } else if (params.get("admin") === "1") {
-      adminBtn.style.display = "inline-block";
-    }
-  };
+      const custUrl = () => {
+        const base = typeof getBaseMenuUrl === "function"
+          ? getBaseMenuUrl()
+          : `${location.origin}${location.pathname}`;
+        return `${base}?view=customer`;
+      };
 
-  const origQR = window.openQR;
-  window.openQR = () => {
-    const u = custUrl();
-    if (typeof origQR === "function") origQR();
-    const img = document.getElementById("qrImg");
-    const link = document.getElementById("qrLink");
-    const openBtn = document.getElementById("qrOpenBtn");
-    const modal = document.getElementById("qrModal");
-    if (img) img.src = `https://api.qrserver.com/v1/create-qr-code/?size=400x400&data=${encodeURIComponent(u)}`;
-    if (link) link.textContent = u;
-    if (openBtn) openBtn.href = u;
-    if (modal) modal.classList.add("open");
-  };
+      const shareFriends = async () => {
+        const u = custUrl();
+        const qr = `https://api.qrserver.com/v1/create-qr-code/?size=400x400&data=${encodeURIComponent(u)}`;
+        const text = `Babu's Restaurant menu: ${u}\nQR: ${qr}`;
+        if (navigator.share) {
+          try { await navigator.share({ title: "Babu's Restaurant", text, url: u }); return; } catch (_) {}
+        }
+        window.open(`https://wa.me/?text=${encodeURIComponent(text)}`, "_blank", "noopener,noreferrer");
+      };
 
-  syncUI();
-  addEventListener("DOMContentLoaded", syncUI);
-  addEventListener("load", syncUI);
-})();
+      const syncUI = () => {
+        const adminBtn = document.getElementById("adminBtn");
+        if (!adminBtn) return;
 
+        if (isCust) {
+          if (!document.getElementById("shareFriendBtn")) {
+            const btn = document.createElement("button");
+            btn.id = "shareFriendBtn";
+            btn.type = "button";
+            btn.className = "btn btn-share-friend";
+            btn.textContent = "Share with Friends";
+            btn.onclick = shareFriends;
+            adminBtn.replaceWith(btn);
+          } else {
+            adminBtn.remove();
+          }
+          window.openAdminGate = () => {};
+        } else if (params.get("admin") === "1") {
+          adminBtn.style.display = "inline-block";
+        }
+      };
+
+      const origQR = window.openQR;
+      window.openQR = () => {
+        const u = custUrl();
+        if (typeof origQR === "function") origQR();
+        const img = document.getElementById("qrImg");
+        const link = document.getElementById("qrLink");
+        const openBtn = document.getElementById("qrOpenBtn");
+        const modal = document.getElementById("qrModal");
+        if (img) img.src = `https://api.qrserver.com/v1/create-qr-code/?size=400x400&data=${encodeURIComponent(u)}`;
+        if (link) link.textContent = u;
+        if (openBtn) openBtn.href = u;
+        if (modal) modal.classList.add("open");
+      };
+
+      syncUI();
+      addEventListener("DOMContentLoaded", syncUI);
+      addEventListener("load", syncUI);
+    })();
   </script>
 </body>
 </html>
