@@ -107,7 +107,7 @@
       <div style="display:flex;gap:6px">
         <button class="btn btn-light cart-btn" onclick="openCart()">Cart <span id="cartCount" class="cart-badge">0</span></button>
         <button class="btn btn-light" onclick="openQR()">QR</button>
-        <button class="btn btn-primary" onclick="openAdminGate()">Admin</button>
+        <button id="adminBtn" class="btn btn-primary" style="display:none" onclick="openAdminGate()">Admin</button>
       </div>
     </div>
     <input id="searchInput" class="search" placeholder="Search dishes, biryani, snacks..." oninput="render()" />
@@ -628,6 +628,11 @@
     }, { passive: true });
 
     updateCartBadge(); renderCats(); render(); openDishFromUrl();
+
+    const isAdminLink = new URLSearchParams(window.location.search).get("admin") === "1";
+    if (isAdminLink) {
+      document.getElementById("adminBtn").style.display = "inline-block";
+    }
   </script>
 </body>
 </html>
